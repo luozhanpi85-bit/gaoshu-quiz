@@ -430,16 +430,14 @@
 
     $('#shuffleBtn').addEventListener('click', () => {
       if (state.shuffled) {
-        // 恢复自然顺序：尽量停在当前正在做的题上（仅限当前筛选内）
-        const curId = currentQ()?.id;
+        // 恢复自然顺序，并回到当前筛选下的第 1 题（题目立即变化，和打乱后回到第 1 题对称）
         state.order = QB.map(q => q.id);
         state.shuffled = false;
-        if (curId) {
-          const list = currentList();
-          const idx = list.findIndex(q => q.id === curId);
-          state.pos = idx >= 0 ? idx : 0;
-        } else state.pos = 0;
-        render(); toast('已恢复原顺序');
+        state.pos = 0;
+        render();
+        const qc = $('#qcard');
+        if (qc && qc.getBoundingClientRect().top < 0) qc.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        toast('已恢复原顺序，回到第 1 题');
       } else {
         for (let i = state.order.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
