@@ -101,6 +101,8 @@ select:focus{outline:2px solid rgba(59,91,219,.25);border-color:var(--brand)}
 .fillbox input:disabled{background:#f7f9fc;color:#4c5870}
 .hintline{font-size:12px;color:var(--sub);margin-top:6px;line-height:1.6}
 .hintline code{background:#f1f3fa;border-radius:4px;padding:0 4px;font-size:11.5px}
+.qactions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.qactions .btn{min-height:42px;padding:8px 16px;font-size:14px}
 
 .answer{margin-top:16px;border-top:1px dashed var(--line);padding-top:14px;animation:fadeUp .26s ease both}
 @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
@@ -185,6 +187,8 @@ details.notes .in{margin-top:8px;font-size:14px;line-height:1.9}
   .opt{padding:11px 12px;min-height:48px}
   .opt .k{width:26px;height:26px}
   .fillbox input{font-size:16px;padding:12px}
+  .qactions{flex-wrap:nowrap}
+  .qactions .btn{flex:1 1 0;min-width:0;min-height:46px;font-size:15px;padding:8px 10px;white-space:nowrap}
   .ansbox{padding:10px 12px}
   .ansbox .body{font-size:15px}
   .steps li{padding-left:30px}

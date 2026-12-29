@@ -194,7 +194,7 @@
       (q.options || []).forEach((o, i) => {
         const L = LETTERS[i];
         let cls = 'opt';
-        if (answered) {
+        if (answered || p.revealed) {
           if (L === q.answer) cls += ' right';
           else if (L === p.pick) cls += ' wrong';
           else cls += ' dim';
@@ -202,16 +202,24 @@
         html += `<div class="${cls}" data-k="${L}" role="button" tabindex="0"><span class="k">${L}</span><span class="v">${rich(o)}</span></div>`;
       });
       html += '</div>';
+      if (!answered && !p.revealed) {
+        html += `<div class="qactions"><button class="btn ghost" data-act="reveal">显示答案</button></div>`;
+      }
     } else if (q.type === 'fill') {
       html += `<div class="fillbox">
         <input id="fillInput" type="text" autocomplete="off" spellcheck="false" enterkeyhint="done"
           placeholder="输入答案（如 1/2、sqrt(2)、x^2、arctan x+C）"
-          value="${escapeHtml(p.val ?? '')}" ${answered ? 'disabled' : ''}>
-        <div class="hintline">输入后按 Enter 判题；支持 <code>1/2</code>、<code>sqrt(2)</code>、<code>pi</code>、<code>ln x</code>、<code>e^x</code> 等写法。</div>
+          value="${escapeHtml(p.val ?? '')}" ${answered || p.revealed ? 'disabled' : ''}>
+        <div class="hintline">输入后按 Enter 或点「提交答案」判题；不会做可直接点「显示答案」。</div>
+        ${(!answered && !p.revealed) ? `<div class="qactions">
+          <button class="btn primary" data-act="submit">提交答案</button>
+          <button class="btn" data-act="reveal">显示答案</button>
+        </div>` : ''}
       </div>`;
     } else {
       html += `<div class="fillbox">
         <div class="hintline">在草稿纸上推演，再点下方按钮核对答案与解析。</div>
+        ${(!answered && !p.revealed) ? `<div class="qactions"><button class="btn primary" data-act="reveal">显示答案</button></div>` : ''}
       </div>`;
     }
 
@@ -246,6 +254,12 @@
         <span style="flex:1"></span>
         <button class="btn small" data-act="redo">重做本题</button>
       </div>`;
+    } else if (p.revealed) {
+      h += `<div class="selfgrade" style="margin:0 0 12px">
+        <span class="muted">已显示答案</span>
+        <span style="flex:1"></span>
+        <button class="btn small" data-act="redo">重新作答</button>
+      </div>`;
     }
     h += `<div class="ansbox"><div class="lbl">参考答案</div><div class="body">${rich(q.answer)}</div></div>`;
     if (q.analysis && q.analysis.length) {
@@ -265,7 +279,7 @@
   function bindQEvents(q, answered) {
     $$('.opt', $('#qbody')).forEach(el => {
       el.addEventListener('click', () => {
-        if (state.progress[q.id]?.status) return;
+        if (state.progress[q.id]?.status || state.progress[q.id]?.revealed) return;
         const k = el.dataset.k;
         state.progress[q.id] = { ...(state.progress[q.id] || {}), pick: k, status: k === q.answer ? 'ok' : 'bad', ts: Date.now() };
         saveProgress(); render();
@@ -289,7 +303,14 @@
       btn.addEventListener('click', e => {
         e.stopPropagation();
         const act = btn.dataset.act;
-        if (act === 'grade') {
+        if (act === 'submit') {
+          const fi = $('#fillInput');
+          if (fi) submitFill(q, fi.value);
+        } else if (act === 'reveal') {
+          state.progress[q.id] = { ...(state.progress[q.id] || {}), revealed: true };
+          saveProgress(); render();
+          toast('已显示答案与解析');
+        } else if (act === 'grade') {
           state.progress[q.id] = { ...(state.progress[q.id] || {}), status: btn.dataset.v, ts: Date.now() };
           saveProgress(); render();
         } else if (act === 'redo') {
@@ -300,21 +321,6 @@
         }
       });
     });
-
-    if ((q.type === 'calc' || q.type === 'proof') && !answered && !state.progress[q.id]?.revealed) {
-      const box = $('.fillbox', $('#qbody'));
-      if (box) {
-        const b = document.createElement('button');
-        b.className = 'btn primary';
-        b.style.marginTop = '10px';
-        b.textContent = '核对答案与解析';
-        b.addEventListener('click', () => {
-          state.progress[q.id] = { ...(state.progress[q.id] || {}), revealed: true };
-          saveProgress(); render();
-        });
-        box.appendChild(b);
-      }
-    }
   }
 
   function submitFill(q, value) {
@@ -440,7 +446,7 @@
       if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
       else if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
       else if (e.key === 'Enter') {
-        if ((q.type === 'calc' || q.type === 'proof') && !state.progress[q.id]?.revealed && !state.progress[q.id]?.status) {
+        if (!state.progress[q.id]?.revealed && !state.progress[q.id]?.status) {
           state.progress[q.id] = { ...(state.progress[q.id] || {}), revealed: true }; saveProgress(); render();
         }
       }
