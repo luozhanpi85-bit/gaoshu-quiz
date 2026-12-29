@@ -241,6 +241,12 @@
     $('#pbar').style.width = list.length ? ((state.pos + 1) / list.length * 100).toFixed(1) + '%' : '0';
     $('#favBtn').textContent = p.fav ? '★ 已收藏' : '☆ 收藏';
     $('#favBtn').classList.toggle('primary', !!p.fav);
+    const sb = $('#shuffleBtn');
+    if (sb) {
+      sb.textContent = state.shuffled ? '恢复顺序' : '随机打乱';
+      sb.title = state.shuffled ? '恢复原来的题目顺序' : '随机打乱题目顺序';
+      sb.classList.toggle('primary', state.shuffled);
+    }
     saveSession();
   }
 
@@ -423,11 +429,24 @@
     $('#favBtn').addEventListener('click', toggleFav);
 
     $('#shuffleBtn').addEventListener('click', () => {
-      for (let i = state.order.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [state.order[i], state.order[j]] = [state.order[j], state.order[i]];
+      if (state.shuffled) {
+        // 恢复自然顺序：尽量停在当前正在做的题上（仅限当前筛选内）
+        const curId = currentQ()?.id;
+        state.order = QB.map(q => q.id);
+        state.shuffled = false;
+        if (curId) {
+          const list = currentList();
+          const idx = list.findIndex(q => q.id === curId);
+          state.pos = idx >= 0 ? idx : 0;
+        } else state.pos = 0;
+        render(); toast('已恢复原顺序');
+      } else {
+        for (let i = state.order.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [state.order[i], state.order[j]] = [state.order[j], state.order[i]];
+        }
+        state.shuffled = true; state.pos = 0; render(); toast('已随机打乱题目顺序');
       }
-      state.shuffled = true; state.pos = 0; render(); toast('已随机打乱题目顺序');
     });
     $('#resetBtn').addEventListener('click', () => {
       if (!confirm('确定清空所有作答记录、错题本和收藏吗？')) return;
